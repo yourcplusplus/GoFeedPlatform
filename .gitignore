@@ -1,0 +1,19 @@
+# Binaries and build output
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# Go workspace
+go.work
+go.work.sum
+
+# Environment / secrets
+.env
+.env.*
+
+# Editors
+.idea/
+.vscode/
+.DS_Store
