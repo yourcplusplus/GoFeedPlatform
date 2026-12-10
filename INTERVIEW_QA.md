@@ -155,9 +155,13 @@
 
 ## Q14. WorkingMemory 和 SessionMemory 的区别？
 
-**回答**：WorkingMemory 是当前 Specialist 的便签：objective、hypotheses、evidence_ids、todo、budget；覆盖式，运行结束就没了（digest 进上下文）。SessionMemory 是事故日志：append-only 的 trace 事件，跨 Specialist 共享，写到 `trace.jsonl`。KnowledgeMemory 是跨事故的只读手册，当前是 NullKnowledge。
+**回答**：WorkingMemory 是当前 Specialist 的便签：objective、hypotheses、evidence_ids、todo、budget；覆盖式，运行结束就没了（digest 进上下文）。SessionMemory 是事故日志：append-only 的 trace 事件，同一个对象跨 Specialist 共享，但**只写不读**，写到 `trace.jsonl`。KnowledgeMemory 是跨事故的只读手册，当前是 NullKnowledge。
 
-**面试官追问**：那 EvidenceStore 属于哪一层？
+**面试官追问**：那 SessionMemory 对 Agent 推理有什么用？还是只用于最后审计？
+
+**追问回答**：运行时几乎没用。`AgentLoop` 只向它 append，不把 events 读进 prompt；`ContextAssembler` 不接收 session；跨 Agent 的信息传递靠 `HandoffPacket`，不是 SessionMemory。它主要在 run 之后用：trace / audit、viewer 回放、Grader 的 `memory_provenance`（检查报告引用的 evidence id 是否存在）、Stage 1 的 outcome / error / model 分类。`resume_digest()` 有定义但当前没有调用方，也没有 runtime checkpoint。
+
+**再追问**：那 EvidenceStore 属于哪一层？
 
 **追问回答**：每个 AgentLoop 有一个 EvidenceStore，属于 Working 范围；SessionMemory 也有一个用于 trace / provenance。两份 store 是当前实现的不一致点；未来会把 EvidenceStore 提升到 Session 级，支持跨 Agent 引用。
 

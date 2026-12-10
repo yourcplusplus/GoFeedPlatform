@@ -160,13 +160,13 @@ Incident
 | 层 | 实现 | 生命周期 | 写入 | 读取 |
 |---|---|---|---|---|
 | Working | `WorkingMemory` | 一次 Specialist 运行 | 覆盖 | `digest()` 注入上下文（仅 digest profile） |
-| Session | `SessionMemory` | 一次事故 | append-only | trace / `resume_digest()` / viewer |
+| Session | `SessionMemory` | 一次事故 | append-only | run 后：trace / viewer / Grader provenance / Stage 1 分类；**不进入模型上下文** |
 | Knowledge | `KnowledgeMemory` protocol + `NullKnowledge` | 跨事故 | 无 | `search()` 永远返回空 |
 
 ### 3.2 为什么这样设计
 
 - Working 是“当前调查的便签”，不需要持久化；它的价值是让模型在长循环里记得目标、证据 id、待办；
-- Session 是“事故日志”，append-only，保证审计和回放；它不参与模型决策，只用于 trace / grader；
+- Session 是“事故日志”，append-only，保证审计和回放；它不参与模型决策，只用于 trace / grader。运行时 `AgentLoop` 只向它 append，不读 events 进 prompt；跨 Agent 的信息传递靠 `HandoffPacket`，不是 SessionMemory；
 - Knowledge 是“跨事故手册”，需要 RAG / 向量库 / 人工审核；当前没有数据，也没有评测，所以只留 protocol，默认 `NullKnowledge` 降级。
 
 ### 3.3 工业界做法

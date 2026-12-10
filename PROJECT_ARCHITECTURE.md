@@ -440,11 +440,13 @@ supports / contradicts  证据级支持 / 反驳（当前工具很少写）
 |---|---|---|---|
 | `SpecialistTask` | Coordinator → AgentLoop | 一次事故 | 否（写入 manifest / run 输入） |
 | `WorkingMemory` | 每个 AgentLoop 内部 | 一次 Specialist 运行 | 否（digest 进上下文，trace 有 snapshot） |
-| `SessionMemory` | Coordinator 持有，传给每个 AgentLoop | 一次事故 | 是（`trace.jsonl`） |
+| `SessionMemory` | Coordinator 持有，传给每个 AgentLoop（运行时只 append，不读入 prompt） | 一次事故 | 是（`trace.jsonl`） |
 | `EvidenceStore` | 每个 AgentLoop 内部 + SessionMemory 的 evidence 事件 | 一次 Specialist / 一次事故 | 部分（trace 的 evidence 事件） |
 | `RunBudget` | Coordinator 持有（multi）或 AgentLoop 持有（single） | 一次事故 | 是（`grade.json` / `run_end`） |
 | `DiagnosisReport` | Coordinator 返回 | 一次事故 | 是（`report.json`） |
 
+> **SessionMemory 不是模型上下文。** `AgentLoop` 拿到同一个 `SessionMemory`，但只调用 `append()` / `add_evidence()` 写入；`ContextAssembler.build()` 不接收 session，也不把 events 注入 prompt。Agent 的内部记忆是 `history` + `WorkingMemory.digest()`；跨 Agent 的上下文是 `HandoffPacket`。SessionMemory 主要在 run 之后用于 trace / viewer / Grader 的 `memory_provenance` / Stage 1 的 outcome 分类。`resume_digest()` 有定义但当前没有调用方；没有 runtime checkpoint。
+>
 > 关键细节：**每个 Specialist 有自己的 `EvidenceStore`**，不是共享的。Coordinator 的 `HandoffBuilder.from_results` 会把上游 evidence id 放进 `HandoffPacket`，但下游 Specialist 在自己的 store 里解析不到这些 id，只能把 digest 当文本读。这是 Handoff 的结构性限制，Stage 1 的 `handoff_relevance=0` 就来自这里。详见 `notes/module_03_context_memory.md`。
 
 ---

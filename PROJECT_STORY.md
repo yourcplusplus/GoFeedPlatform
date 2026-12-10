@@ -304,6 +304,8 @@
 - token 63%；
 - 压缩 / 落盘。
 
+> **口径修正**：SessionMemory 是事故级 append-only trace + evidence store，运行时**只写不读**，不进入模型上下文；它是审计 / 回放 / Grader provenance 的基础设施，不是“Agent 的记忆”。跨 Agent 交接靠 HandoffPacket。
+
 **证据**：
 
 - `memory.py` / `context.py` / `handoffs`；
@@ -321,7 +323,8 @@
 
 - 说“压缩在评测中生效”（0 次）；
 - 说“Handoff 共享证据”（文本 relay）；
-- 说“Memory 有长期知识”（NullKnowledge）。
+- 说“Memory 有长期知识”（NullKnowledge）；
+- 说“SessionMemory 帮助 Agent 推理 / 跨 Agent 记忆”（运行时只写不读）。
 
 ### Bullet 4：对照评测与 Badcase 闭环
 

@@ -30,7 +30,7 @@ Memory 则分三层：
 | 层 | 回答什么问题 | 生命周期 | 本项目实现 |
 |---|---|---|---|
 | Working | 当前这一步在查什么？ | 一次 Specialist 运行 | `WorkingMemory`，digest 注入 |
-| Session | 这次事故发生过什么？ | 一次事故 | `SessionMemory`，append-only trace |
+| Session | 这次事故发生过什么（审计 / 回放）？ | 一次事故 | `SessionMemory`，append-only trace；运行时只写不读 |
 | Knowledge | 跨事故的知识 / runbook | 跨事故 | `KnowledgeMemory` protocol + `NullKnowledge`（未接 RAG） |
 
 ### 解决什么问题
@@ -269,7 +269,30 @@ class SessionMemory:
 - 事件类型：`run_start`、`context_snapshot`、`llm_call`、`tool_call`、`evidence`、`repair`、`error`、`handoff`、`demoted_finding`、`report`、`run_end`；
 - 每个事件有 `seq`、`ts`、`type`、`agent`、`payload`、`evidence_ids`；
 - `on_event` 回调可以给 viewer 做 SSE；
-- `resume_digest()` 只保留 decision / handoff / report / error 四类事件的摘要，用于恢复；当前没有 runtime checkpoint，只有 Stage 1 的 run 级续跑。
+- `resume_digest()` 有定义（只保留 decision / handoff / report / error 摘要），但**当前没有调用方**；也没有 runtime checkpoint。Stage 1 的续跑是 run 目录级 resume，不是 `resume_digest()`。
+
+#### SessionMemory 到底谁读、谁不读
+
+这是最容易误解的地方：**“传给每个 AgentLoop”不等于“进入模型上下文”**。
+
+| 角色 | 对 SessionMemory 做什么 |
+|---|---|
+| `AgentLoop` | 只 `append()` / `add_evidence()` 写入；**不读 events 进 prompt** |
+| `ContextAssembler.build()` | **不接收 session**；上下文只用 `history` + 本 Agent 的 `EvidenceStore` + `WorkingMemory.digest()` |
+| `HandoffBuilder.from_results()` | 从 `SpecialistResult` 构建 Handoff；**不读 SessionMemory** |
+| `eval/runner.py` | run 结束后把 events 写成 `trace.jsonl` |
+| `eval/stage1.py` | 读 events 判断 outcome / error / model / retry |
+| `eval/grader.py` | `memory_provenance`：用 `run.session.evidence` 检查报告引用的 evidence id 是否存在 |
+| `apps/viewer` | 读 trace 做展示 / 回放 |
+| `eval/dry_run.py` / `fixture_runner.py` | 读 events 做确定性检查 |
+
+所以：
+
+- **运行时**：SessionMemory 是“只写的事件日志”，不帮助当前 Agent 推理；
+- **工作流往后走**：同一个对象确实被后面的 Agent 继续 append，但它不是后面 Agent 的输入；
+- **跨 Agent 传递**：靠 `HandoffPacket`（文本 digest + evidence ids），不是 SessionMemory；
+- **run 之后**：用于审计、回放、Grader provenance、Stage 1 分类；
+- **不用于**：模型上下文、跨 Agent 证据共享、长期记忆、runtime resume。
 
 SessionMemory 也持有一个 `EvidenceStore`，但 AgentLoop 用的是自己的 `EvidenceStore`；Session 的 evidence 只用于 trace / `memory_provenance`。这是一个容易混淆的点：**有两份 EvidenceStore**。
 
@@ -555,7 +578,11 @@ class HandoffPacket:
 
 ### 追问 3：“WorkingMemory 和 SessionMemory 到底有什么区别？”
 
-**回答**：WorkingMemory 是“当前这一步的便签”：目标、假设、证据 id、todo、预算；每个 Specialist 一份，运行结束就没了（digest 进上下文）。SessionMemory 是“这次事故的日志”：append-only 的 trace 事件，跨 Specialist 共享，写到 `trace.jsonl`。Working 是覆盖式、短生命周期；Session 是追加式、事故级。Knowledge 是跨事故的只读手册，当前是 stub。
+**回答**：WorkingMemory 是“当前这一步的便签”：目标、假设、证据 id、todo、预算；每个 Specialist 一份，运行结束就没了（digest 进上下文）。SessionMemory 是“这次事故的日志”：append-only 的 trace 事件，同一个对象跨 Specialist 共享，但**只写不读**，写到 `trace.jsonl`。Working 是覆盖式、短生命周期；Session 是追加式、事故级，不进入模型上下文。Knowledge 是跨事故的只读手册，当前是 stub。
+
+**再追问**：“那 SessionMemory 对 Agent 推理有什么用？”
+
+**回答**：运行时几乎没用。它只被 append，不被读进 prompt；Agent 的内部记忆是 history + WorkingMemory digest，跨 Agent 是 HandoffPacket。SessionMemory 主要用在 run 之后：trace / audit、viewer 回放、Grader 的 memory_provenance、Stage 1 的 outcome 分类。`resume_digest()` 有定义但当前没有调用方，也没有 runtime checkpoint。
 
 **再追问**：“那 EvidenceStore 属于哪一层？”
 
