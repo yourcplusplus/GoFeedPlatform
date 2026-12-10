@@ -82,7 +82,7 @@
 
 > 第一，收窄故障域。只做 Service 连通性，根因枚举成 7 类，每类绑定必需证据。这样 Verifier 可以是确定性的，不需要另一个 LLM 判断“诊断靠不靠谱”。
 >
-> 第二，统一 Runtime。Coordinator 和三个 Specialist 共用一个 AgentLoop；差异只在 SpecialistSpec：prompt、工具 allowlist、最大步数、可声称的根因类别。工具执行前过五道门：注册、per-agent allowlist、read_only、namespace、Pydantic schema；拒绝也记录 attempted / blocked。预算是四维：steps per-agent，tool calls / tokens / wall clock task-wide。JSON 非法只 repair 一次；tool_call 预算耗尽也要给每个 tool_call_id 补 tool message，否则下一次请求 HTTP 400。
+> 第二，统一 Runtime。三个 Specialist 共用一个 AgentLoop；Coordinator 是确定性编排器，不跑 loop；差异只在 SpecialistSpec：prompt、工具 allowlist、最大步数、可声称的根因类别。工具执行前过五道门：注册、per-agent allowlist、read_only、namespace、Pydantic schema；拒绝也记录 attempted / blocked。预算是四维：steps per-agent，tool calls / tokens / wall clock task-wide。JSON 非法只 repair 一次；tool_call 预算耗尽也要给每个 tool_call_id 补 tool message，否则下一次请求 HTTP 400。
 >
 > 第三，证据与结论。每次工具调用生成 Evidence，带 id、kind、source、resource、timestamp、trust_level；Finding 必须引用 evidence id；Verifier 按 CAUSE_PRIORITY + confidence 选 top，检查 required kinds、Evidence.contradicts、owner 是否 PARTIAL，输出 CONFIRMED / PROBABLE / INSUFFICIENT。报告只把 finding 引用的证据放进 supporting_evidence，收集但没引用的放 available_evidence。
 

@@ -65,11 +65,15 @@
 
 **追问回答**：因为端口不匹配是 Service 侧的根因。Backend Agent 可以看到 Pod 监听端口和 containerPort 不一致，但它只能把它作为 open question 交叉验证，不能抢 Service Agent 的结论。`allowed_categories` 会把越界 finding 降级为 open question。
 
-## Q4. AgentLoop 是什么？为什么四个 Agent 共用一个？
+## Q4. AgentLoop 是什么？哪些 Agent 共用？
 
-**回答**：AgentLoop 是“组装上下文 → 调 LLM → 解析 tool_calls → guard → 执行工具 → 更新证据 / 历史 → 继续 / 压缩 / 终止”的循环。Coordinator 不跑 loop，三个 Specialist 和两个单 Agent 基线都跑同一个 `AgentLoop.run(task, spec)`，差异只在 `SpecialistSpec`。共用是为了让预算、超时、JSON 修复、tool_call 协议、Evidence 生成只有一份实现、一份测试。
+**回答**：AgentLoop 是“组装上下文 → 调 LLM → 解析 tool_calls → guard → 执行工具 → 更新证据 / 历史 → 继续 / 压缩 / 终止”的循环。实际 Multi-Agent 运行时里只有 **3 个 Specialist**（service_config / backend_workload / dns_network）跑 loop；另外两个单 Agent 基线（single_agent / vanilla_agent）也复用同一个 loop 做评测对照。**Coordinator 不跑 loop**，它只做路由、预算、Handoff 和聚合。共用是为了让预算、超时、JSON 修复、tool_call 协议、Evidence 生成只有一份实现、一份测试。
 
-**面试官追问**：共用 loop 会不会让 Specialist 失去个性？
+**面试官追问**：那为什么有人说是“四个 Agent”？
+
+**追问回答**：那是把 Coordinator + 3 个 Specialist 的角色数当成了 Agent 数。Coordinator 是确定性编排器，不调用 LLM、不跑 AgentLoop；它只是“第四个角色”，不是“第四个 LLM Agent”。准确说法是：**3 个 Specialist Agent + 1 个 Coordinator（非 Agent）+ 2 个评测 baseline**。
+
+**再追问**：共用 loop 会不会让 Specialist 失去个性？
 
 **追问回答**：个性在 spec：system prompt、allowed_tools、max_steps、max_tool_calls、allowed_categories。循环只负责“怎么跑”，不负责“查什么”。这跟“同一个操作系统跑不同进程”是一个道理。
 

@@ -16,13 +16,23 @@ KubeIntellect v2 的 Coordinator 和 Subagent 都用 LangGraph `create_react_age
 
 SvcPathfinder 需要：
 
-- 四个 Agent（Coordinator 不跑 loop，三个 Specialist + 两个 baseline）共用同一套循环；
+- 三个 Specialist（以及两个评测 baseline）共用同一套循环；Coordinator 不跑 loop；
 - 每一步都能记录 context snapshot、tool call、evidence、budget；
 - 工具调用协议严格符合 OpenAI-compatible API；
 - 终止条件可解释、可测试；
 - JSON 输出可修复；
 - 证据引用可校验；
 - 预算耗尽时仍能给出部分结论。
+
+> **口径说明（重要）**：源码 `runtime/loop.py` 顶部 docstring 仍写着 “shared by the coordinator and all specialists”，`docs/RUNTIME_SLICES.md` 也写“Coordinator 与三个 Specialist 共用 Loop”。这是**历史设计表述**，不是当前实现。实际 `Coordinator.run()` 只创建并调用 Specialist Agent，`AgentLoop` 只在 `_loop_for()` 里为 Specialist / baseline 构造；Coordinator 自己没有 LLM 调用、没有 `AgentLoop.run()`。所以准确说法是：**3 个 Specialist 共用 AgentLoop；Coordinator 不跑 loop；2 个单 Agent baseline 只是评测对照。**
+>
+> 数量口径：
+>
+> | 口径 | 数量 |
+> |---|---:|
+> | Multi-Agent 运行时 LLM Agent | 3 |
+> | 角色数（含 Coordinator） | 4 |
+> | 使用 AgentLoop 的 spec | 5（3 Specialist + 2 baseline） |
 
 所以它写了一个 588 行的 `AgentLoop`，把“模型调用 + 工具执行 + 证据更新 + 上下文更新”收成一个状态机。
 
@@ -554,7 +564,7 @@ if cache_key in cache:
 ### 基础
 
 1. `AgentLoop` 的输入和输出是什么？
-2. 四个 Agent 如何共用同一个 loop？
+2. 哪些 Agent 共用同一个 loop？Coordinator 为什么不跑 loop？
 3. `tool_choice="none"` 在哪一步触发？为什么？
 4. `SpecialistFinal` 的 schema 是什么？为什么 `evidence_ids` 不能为空？
 5. `status` 是谁给的？Runtime 什么时候改写？
@@ -650,7 +660,7 @@ if cache_key in cache:
 
 ## 标准回答（面试级，约 60 秒）
 
-> AgentLoop 是 SvcPathfinder 的唯一循环，Coordinator 和三个 Specialist 都复用它，差异只在 `SpecialistSpec`。它做四件事：组装分层上下文、调用 OpenAI-compatible tool calling、在执行前过 guardrail、把工具结果变成 Evidence 并更新 working memory。
+> AgentLoop 是 SvcPathfinder 的唯一循环，三个 Specialist 都复用它，差异只在 `SpecialistSpec`；两个评测 baseline 也复用同一个 loop 做对照。Coordinator 不跑 loop，它只做路由、预算、Handoff 和聚合。Loop 做四件事：组装分层上下文、调用 OpenAI-compatible tool calling、在执行前过 guardrail、把工具结果变成 Evidence 并更新 working memory。
 >
 > 循环有几个关键设计。第一，预算是四维的：steps 是 per-agent，tool calls / tokens / wall clock 是 task-wide；最后一步强制 `tool_choice=none`，保证模型必须给最终 JSON。第二，工具调用协议必须完整：每个 tool_call_id 都要有 tool message，哪怕预算耗尽也要补一条错误消息，否则下一次请求会 HTTP 400。第三，模型输出非法 JSON 只 repair 一次，仍失败就 `MODEL_OUTPUT_INVALID` + PARTIAL，不无限重试。第四，finding 必须引用本 Agent EvidenceStore 里的 evidence id；类别越界会被降级为 open question，防止 Backend Agent 抢 Service 的根因。
 >

@@ -232,7 +232,7 @@ flowchart TD
 | 层 | 职责 | 关键约束 |
 |---|---|---|
 | 契约层 | 定义 Evidence / Finding / Handoff / Report / ToolResult | Pydantic 校验；字段只保留 Verifier、Grader、Provenance 真正需要的东西 |
-| 运行时层 | AgentLoop、Guardrails、Context、Memory、Artifact、Profiles | 四个 Agent 共用同一套循环；预算与权限在执行前生效 |
+| 运行时层 | AgentLoop、Guardrails、Context、Memory、Artifact、Profiles | **三个 Specialist（以及两个评测基线）共用同一个 AgentLoop**；Coordinator 是确定性编排器，不跑 loop；预算与权限在执行前生效 |
 | 工具层 | 18 个只读诊断工具 + 两个后端 | 工具不写集群；失败是值，不是异常；能力缺失显式返回 `UNAVAILABLE` |
 | Agent 层 | 三个领域 Specialist + 两个单 Agent 基线 | 差异只在 `SpecialistSpec`：prompt、allowlist、max_steps、allowed_categories |
 | 编排层 | 路由、顺序执行、Handoff、Verifier、Report | 路由是规则式；Verifier 是确定性；报告三态 |
@@ -322,7 +322,7 @@ svc-pathfinder/
 | 模块 | 职责 | 关键类型 / 函数 | 依赖 | 为什么存在 |
 |---|---|---|---|---|
 | `runtime/schema.py` | 定义 Evidence / Finding / Handoff / Report / RouteDecision / BudgetUsage | `Evidence`, `Finding`, `HandoffPacket`, `DiagnosisReport` | Pydantic | 让跨 Agent 的数据有唯一契约；让 Verifier / Grader 只依赖结构 |
-| `runtime/loop.py` | 唯一 Agent 循环：上下文组装、LLM 调用、工具执行、证据更新、终止 | `AgentLoop.run`, `parse_final`, `_tool_content` | LLMClient, ToolExecutor, ContextAssembler, Memory | 避免四个 Agent 各写一套循环；统一预算、JSON 修复、tool_call 协议 |
+| `runtime/loop.py` | 唯一 Agent 循环：上下文组装、LLM 调用、工具执行、证据更新、终止 | `AgentLoop.run`, `parse_final`, `_tool_content` | LLMClient, ToolExecutor, ContextAssembler, Memory | 避免每个 Specialist 各写一套循环；统一预算、JSON 修复、tool_call 协议 |
 | `runtime/guardrails.py` | 执行前权限校验、预算、重复调用、超时、重试、Evidence 生成 | `ToolGuard.check`, `RunBudget`, `ToolExecutor.execute` | registry, backend, artifacts | 把“不要越权”从 prompt 请求变成代码强制 |
 | `runtime/context.py` | 分层上下文、token 估算、工具输出截断、确定性压缩 | `ContextAssembler.build`, `truncate_tool_output` | WorkingMemory, Evidence | 控制上下文成本；保留目标 / 证据 / 最近历史 |
 | `runtime/memory.py` | Working / Session / Knowledge / Handoff | `WorkingMemory`, `SessionMemory`, `HandoffBuilder` | schema | 区分“当前在做什么”“事故发生过什么”“跨事故知识” |
@@ -586,7 +586,17 @@ stateDiagram-v2
 5. 计算 budget delta。
 6. 返回 `SpecialistResult`，追加 `run_end` trace。
 
-### 6.4 四个 Agent 的差异
+### 6.4 Agent 规格差异（3 个 Specialist + 2 个评测基线）
+
+> **Agent 数量口径（先记这个，避免说错）**：
+>
+> | 口径 | 数量 | 说明 |
+> |---|---:|---|
+> | Multi-Agent 运行时里的 LLM Agent | **3** | service_config / backend_workload / dns_network |
+> | 角色数（含 Coordinator） | 4 | Coordinator 是确定性编排器，不调用 LLM、不跑 loop |
+> | 使用 AgentLoop 的 spec | 5 | 3 个 Specialist + 2 个评测基线（single_agent / vanilla_agent） |
+>
+> 所以“四个 Agent”是把角色数当成了 LLM Agent 数；准确说法是 **3 个 Specialist Agent + 1 个 Coordinator（非 Agent）**。这里列的是“会跑 AgentLoop 的 spec”；Coordinator 不在此表。
 
 | Agent | max_steps | max_tool_calls | allowed_tools | allowed_categories |
 |---|---:|---:|---|---|
@@ -749,9 +759,9 @@ Manifest 的设计原则：**没有 manifest 的 run 不允许进入 summary**�
 
 ## 10. 系统设计亮点
 
-### 亮点 1：一个 AgentLoop，四个 Agent 复用
+### 亮点 1：一个 AgentLoop，三个 Specialist 复用（+ 两个评测基线）
 
-**做法**：Coordinator 和三个 Specialist 都调用 `AgentLoop.run(task, spec)`；差异只在 `SpecialistSpec`。
+**做法**：三个 Specialist 调用 `AgentLoop.run(task, spec)`，差异只在 `SpecialistSpec`；两个单 Agent 基线（`single_agent` / `vanilla_agent`）也复用同一个 loop 做对照。**Coordinator 不调用 AgentLoop**，它只做路由、预算、Handoff 和聚合。
 
 **为什么重要**：如果每个 Agent 自己写 `while` 循环，预算、超时、JSON 修复、tool_call 协议、evidence 生成会各写一套，必然漂移。共享 loop 让这些语义只有一份实现、一份测试。
 

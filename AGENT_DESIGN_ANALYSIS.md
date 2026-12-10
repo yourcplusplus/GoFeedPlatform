@@ -12,7 +12,7 @@
 
 | 能力 | 状态 | 证据 | 面试时怎么说 |
 |---|---|---|---|
-| 共享 AgentLoop | ✅ 实现 | `runtime/loop.py` | 四个 Agent 共用一套循环，差异在 spec |
+| 共享 AgentLoop | ✅ 实现 | `runtime/loop.py` | 三个 Specialist（+ 两个评测基线）共用一套循环，差异在 spec；Coordinator 不跑 loop |
 | OpenAI-compatible tool calling | ✅ 实现 | `llm.py` | 原生 tool_calls，不是文本 ReAct 解析 |
 | Per-agent tool allowlist | ✅ 实现 | `guardrails.py` | 执行前强制，不靠 prompt |
 | Namespace / read-only / schema guard | ✅ 实现 | `guardrails.py` | 五道门，拒绝也记录 |
@@ -67,7 +67,7 @@ Incident
   → DiagnosisReport
 ```
 
-### 1.2 四个 Agent 的职责边界
+### 1.2 四个角色的职责边界（只有 3 个是 LLM Agent）
 
 | Agent | 回答的问题 | 工具 | 可声称的根因 |
 |---|---|---|---|
@@ -76,7 +76,7 @@ Incident
 | Backend Workload | Pod 是否 Ready、为什么没 Ready | `wl_*` 5 个 | endpoints / unknown |
 | DNS & Network | 能否解析、能否连通、是否被 NetworkPolicy 拒绝 | `net_*` 7 个 + topology | DNS / netpol / unknown |
 
-> 注意：Coordinator 不是 Agent，它不调用 LLM。它是确定性编排器。面试时不要把“Coordinator”说成“一个 LLM Agent”。
+> 注意：Coordinator 不是 LLM Agent，它不调用 LLM、不跑 AgentLoop，只是确定性编排器。**实际跑 loop 的只有 3 个 Specialist**；`single_agent` / `vanilla_agent` 是评测基线，也复用同一个 loop，但不属于 Multi-Agent 运行时。面试时不要把“Coordinator”说成“第四个 Agent”。
 
 ### 1.3 为什么是 3 个 Specialist，不是 4 个或 5 个
 
