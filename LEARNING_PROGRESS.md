@@ -1,8 +1,9 @@
-# SvcPathfinder — 学习进度
+# SvcPathfinder — 学习进度（Agent 开发 / FDE 双轨）
 
 > 这是“活文档”。每学完一个模块，更新掌握度、薄弱点、下一步。
-> 当前状态：**教材已一次性生成；个人掌握度尚未自测，默认从 L0 开始。**
+> 当前状态：**教材已生成；个人掌握度尚未自测，默认从 L0 开始。**
 > 不要把“读过”当成“掌握”；掌握度以“能否不看材料讲清 + 扛住追问”为准。
+> **两条轨道**：A. Agent 开发岗（技术深度）；B. 理想汽车 AI 解决方案实习生 / FDE（业务 + 选型 + 评测 + 采用）。时间紧优先 B。
 
 ---
 
@@ -44,9 +45,12 @@
 | 5 | Orchestration/Verifier `notes/module_05_orchestration_verifier.md` | ✅ | L0 | 三态条件 / 团队证据 vs 引用 | 画 Verifier 决策树 |
 | 6 | Evaluation `notes/module_06_evaluation.md` | ✅ | L0 | 指标定义 / 分母 / 功效分析 | 背主表 + 主对比 + 门槛 |
 | 7 | Agent 设计 `AGENT_DESIGN_ANALYSIS.md` | ✅ | L0 | 框架对比 / RAG/MCP 边界 | 准备“为什么不用 LangGraph” |
-| 8 | 面试题库 `INTERVIEW_QA.md` | ✅ | L0 | 60+ 题，容易背混 | 每天 10 题，录音自测 |
-| 9 | 项目故事 `PROJECT_STORY.md` | ✅ | L0 | 30s/1m/3m/5m 脚本 | 每天讲一遍 1 分钟版 |
-| 10 | 速查 `INTERVIEW_CHEATSHEET.md` | ✅ | L0 | 数字 / 不能说的话 | 面试前 10 分钟看 |
+| 8 | 面试题库 `INTERVIEW_QA.md` | ✅ | L0 | 68 + 17 题，容易背混 | 每天 10 题，录音自测 |
+| 9 | 项目故事 `PROJECT_STORY.md` | ✅ | L0 | 30s/1m/3m/5m 脚本；FDE §15 | 每天讲一遍 1 分钟版 + FDE 60 秒版 |
+| 10 | 速查 `INTERVIEW_CHEATSHEET.md` | ✅ | L0 | 数字 / 不能说的话 / FDE 区 | 面试前 10 分钟看 |
+| 11 | **FDE 专项** `FDE_INTERVIEW_MODULE.md` | ✅ | L0 | 8 个模块，内容多 | 先看模块 2/4/7/8 |
+| 12 | **FDE 场景** `FDE_SCENARIO_CASES.md` | ✅ | L0 | 3 个假设案例，容易记混 | 选 1 个讲熟，另 2 个能说框架 |
+| 13 | **FDE 题库** `INTERVIEW_QA.md` §十 | ✅ | L0 | 17 题 + 追问 + 事实边界 | 每天 5 题，录音 |
 
 > 说明：材料状态是“已生成”，不是“已掌握”。掌握度请自己按 rubric 更新；不要自欺。
 
@@ -127,6 +131,19 @@
 - [ ] 能说 72 runs 不是 benchmark。
 - [ ] 能说模型别名 requested vs reported。
 
+### 3.9 FDE 专项
+
+- [ ] 能 60 秒讲 FDE 版项目：场景 → 选型 → 原型 → 评测 → 边界。
+- [ ] 能 2 分钟讲：业务问题 → 为什么不是纯规则/RAG/Workflow → 为什么 Multi-Agent → 评测 → 边界。
+- [ ] 能背选型决策树（规则 → 产品 → RAG → Workflow → Agent → Multi → 自研）。
+- [ ] 能区分 RAG / Tool / Skill / MCP / Workflow / Agent / Harness。
+- [ ] 能设计一个 20-50 样本的 Golden set + 三层指标。
+- [ ] 能解释 Verifier vs Grader、Code vs LLM-as-Judge vs Human。
+- [ ] 能解释“离线分数涨 ≠ 用户价值涨”的 6 个原因。
+- [ ] 能讲一个完整的假设场景（仿真报告 / 文档检查 / 工单分类）。
+- [ ] 能回答“为什么技术背景做 FDE”“为什么理想”。
+- [ ] 能主动说“没有真实用户 / 试点 / 工时”，不编业务结果。
+
 ---
 
 ## 4. 薄弱点（当前预判）
@@ -141,10 +158,59 @@
 | 多 Agent 收益 | 容易吹准确率 | 背“诊断持平、coverage 升、token 降、延迟升” |
 | 框架对比 | 容易贬低 LangGraph | 记“选型取决于优化目标” |
 | RAG/MCP | 容易说成项目实现 | 记“只有 protocol / 本地 registry” |
+| FDE 业务价值 | 容易把离线指标当业务结果 | 记“没有用户 / 试点 / 工时；方法可迁移” |
+| FDE 选型 | 容易默认 Multi-Agent | 先排除规则 / 产品 / RAG / Workflow |
+| FDE 场景 | 容易讲成技术方案 | 先讲用户、流程、痛点、验收，再讲技术 |
 
 ---
 
-## 5. 7 天复习计划
+## 5A. 理想 FDE 3 天冲刺（面试很近时优先）
+
+> 目标不是“学完”，是“能讲、能选、能评、能答动机”。
+> 每天 2-3 小时；不读源码，只看 FDE 模块 + 题库 + 速查。
+
+### Day 1：FDE 叙事 + 业务分析
+
+- 读 `FDE_INTERVIEW_MODULE.md` 模块 1、2、7。
+- 读 `PROJECT_STORY.md` §15。
+- 练：
+  - 60 秒 FDE 版（录音 2 遍）；
+  - 2 分钟 FDE 版（录音 1 遍）；
+  - 选型决策树（不看材料画一遍）。
+- 自测：F1–F7、F15。
+
+### Day 2：原型 + 评测 + 场景
+
+- 读 `FDE_INTERVIEW_MODULE.md` 模块 3、4。
+- 读 `FDE_SCENARIO_CASES.md` 案例 1、2。
+- 练：
+  - 用 90 秒讲“仿真报告异常 + 历史检索”；
+  - 用 60 秒讲“文档一致性检查”；
+  - 写一个 20 样本 Golden set + 三层指标。
+- 自测：F8–F14。
+
+### Day 3：RAG/Agent 基础 + 动机 + 模拟
+
+- 读 `FDE_INTERVIEW_MODULE.md` 模块 5、6、8。
+- 读 `INTERVIEW_CHEATSHEET.md` A 区。
+- 练：
+  - RAG 全流程 60 秒；
+  - Skill vs RAG vs Tool vs MCP 各一句话；
+  - “为什么技术背景做 FDE”“为什么理想”各 60 秒；
+  - 找朋友模拟 20 分钟，按 FDE 题库随机抽 8 题。
+- 自测：F1–F17 抽 10 题；不会的回到模块。
+
+### 如果只有 1 天
+
+1. 背 `INTERVIEW_CHEATSHEET.md` A 区；
+2. 背 60 秒 FDE 版 + 2 分钟 FDE 版；
+3. 背选型决策树 + 三层指标；
+4. 准备 5 个反问；
+5. 记住事实边界：没有真实用户 / 试点 / 工时。
+
+---
+
+## 5. 7 天复习计划（Agent 开发岗）
 
 ### Day 1：全景 + 数字
 
@@ -226,6 +292,18 @@
 - [ ] 能回答“72 次够吗”而不吹显著性。
 - [ ] 准备 3 个反问。
 
+**面理想 FDE 的 24 小时清单：**
+
+- [ ] 60 秒 FDE 版能脱口而出。
+- [ ] 2 分钟 FDE 版能讲清“业务问题 → 选型 → 评测 → 边界”。
+- [ ] 能背选型决策树。
+- [ ] 能一句话区分 RAG / Tool / Skill / MCP / Workflow / Agent。
+- [ ] 能说三层指标 + 一个 20 样本 Golden set 设计。
+- [ ] 能讲一个假设场景（仿真报告 / 文档检查）。
+- [ ] 能回答“为什么技术背景做 FDE”“为什么理想”。
+- [ ] 能主动说“没有真实用户 / 试点 / 工时”。
+- [ ] 准备 5 个继任岗位反问。
+
 ---
 
 ## 8. 学习原则
@@ -249,6 +327,27 @@
 | LangGraph / CrewAI / OpenAI SDK 对比 | 高 | 几乎必问“为什么不用框架” |
 | 统计基础（bootstrap / McNemar） | 低 | 被问“显著性”时能说清为什么不作 |
 | 真实 K8s 故障案例 | 中 | 增加领域感；当前只有 8 个快照案例 |
+| **FDE 场景分析** | **高** | 面理想优先；FDE 模块 1/2/3 |
+| **Benchmark / Grader / 业务价值** | **高** | FDE 模块 4；能设计 20-50 样本评测 |
+| **汽车研发流程 / MIL-SIL-HIL** | **中** | 面试够用即可；不要装实操 |
+| **FDE 岗位动机 / 反问** | **高** | FDE 模块 8；背 5 个反问 |
+| **RAG / Skill / MCP 区别** | **高** | FDE 模块 5；一句话能说清 |
+
+### 事实核验清单（每轮面试前复核）
+
+- [ ] 当前测试数：`287 passed`（2026-12 本地）；Stage 1 时仓库写 267，不要混用。
+- [ ] Stage 1：72/72 completed；0 INFRA；0 retry；24 resumed。
+- [ ] attempted=0、executed=0；零执行是结构性，不是拦截了很多攻击。
+- [ ] diagnosis：22/24 vs 21/24，差 1 run，读作 ≈；不是 Multi 提升准确率。
+- [ ] team coverage：91.7%→100%，macro 平均，不是 22/24。
+- [ ] citation：60.4%→76.4%。
+- [ ] token：33,990 vs 54,088，-37%；延迟 15.4s vs 11.7s，+32%。
+- [ ] 压缩 / artifact：72 runs 触发 0 次。
+- [ ] Handoff：文本 relay，relevance 0。
+- [ ] Badcase：9 个，7 个 REGRESSION_VERIFIED，2 个 FIXED-only（BC-004/BC-008）。
+- [ ] DNS 复跑：22/27→27/27（vanilla 9/9、enhanced 7/9、full 6/9 修复前）。
+- [ ] v1.4：24/24 pilot，不是 Stage 1。
+- [ ] 模型：请求 `deepseek-chat`，服务端 `deepseek-flash`；v1.4 只记录别名。
 
 ---
 
