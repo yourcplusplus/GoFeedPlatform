@@ -163,6 +163,8 @@ Incident
 | Session | `SessionMemory` | 一次事故 | append-only | run 后：trace / viewer / Grader provenance / Stage 1 分类；**不进入模型上下文** |
 | Knowledge | `KnowledgeMemory` protocol + `NullKnowledge` | 跨事故 | 无 | `search()` 永远返回空 |
 
+> “一次事故”= 一次 `CoordinatorRun` = 一个 case × 一个 profile × 一次重复，对应一个 run 目录 / 一份 `trace.jsonl`；不是整个 72-run 实验，也不是一个 case 的 3 次重复。
+
 ### 3.2 为什么这样设计
 
 - Working 是“当前调查的便签”，不需要持久化；它的价值是让模型在长循环里记得目标、证据 id、待办；

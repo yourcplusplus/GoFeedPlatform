@@ -161,6 +161,10 @@
 
 **追问回答**：运行时几乎没用。`AgentLoop` 只向它 append，不把 events 读进 prompt；`ContextAssembler` 不接收 session；跨 Agent 的信息传递靠 `HandoffPacket`，不是 SessionMemory。它主要在 run 之后用：trace / audit、viewer 回放、Grader 的 `memory_provenance`（检查报告引用的 evidence id 是否存在）、Stage 1 的 outcome / error / model 分类。`resume_digest()` 有定义但当前没有调用方，也没有 runtime checkpoint。
 
+**再追问**：“一次事故”是什么粒度？是给一个测试案例完整出结果的过程吗？
+
+**追问回答**：接近，但更准确是“**一个 case × 一个 profile × 一次重复**”的一次 `CoordinatorRun`，产出一个 run 目录 / 一份 `trace.jsonl`。不是整个 72-run 实验，也不是一个 case 的 3 次重复；同一个 case 的每次重复都是独立事故、独立 SessionMemory。`incident_id` 是 case ID，可能重复；区分 run 的是 `run_id`。
+
 **再追问**：那 EvidenceStore 属于哪一层？
 
 **追问回答**：每个 AgentLoop 有一个 EvidenceStore，属于 Working 范围；SessionMemory 也有一个用于 trace / provenance。两份 store 是当前实现的不一致点；未来会把 EvidenceStore 提升到 Session 级，支持跨 Agent 引用。

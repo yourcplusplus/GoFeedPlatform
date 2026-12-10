@@ -445,6 +445,8 @@ supports / contradicts  证据级支持 / 反驳（当前工具很少写）
 | `RunBudget` | Coordinator 持有（multi）或 AgentLoop 持有（single） | 一次事故 | 是（`grade.json` / `run_end`） |
 | `DiagnosisReport` | Coordinator 返回 | 一次事故 | 是（`report.json`） |
 
+> **“一次事故”是什么粒度？** 这里的一次事故 = **一次 `CoordinatorRun` = 一个 `SpecialistTask` 的一次执行**，通常对应一个 case × 一个 profile × 一次重复，产出一个 run 目录（`report.json` / `grade.json` / `trace.jsonl`）。它**不是**整个 72-run 实验，也**不是**一个 case 的 3 次重复；同一个 case 的每次重复都是独立的一次事故 / 独立的 SessionMemory。`incident_id` 是 case ID，可能在同一 case 的多次 run 中重复；真正区分 run 的是 `run_id` / run 目录。
+>
 > **SessionMemory 不是模型上下文。** `AgentLoop` 拿到同一个 `SessionMemory`，但只调用 `append()` / `add_evidence()` 写入；`ContextAssembler.build()` 不接收 session，也不把 events 注入 prompt。Agent 的内部记忆是 `history` + `WorkingMemory.digest()`；跨 Agent 的上下文是 `HandoffPacket`。SessionMemory 主要在 run 之后用于 trace / viewer / Grader 的 `memory_provenance` / Stage 1 的 outcome 分类。`resume_digest()` 有定义但当前没有调用方；没有 runtime checkpoint。
 >
 > 关键细节：**每个 Specialist 有自己的 `EvidenceStore`**，不是共享的。Coordinator 的 `HandoffBuilder.from_results` 会把上游 evidence id 放进 `HandoffPacket`，但下游 Specialist 在自己的 store 里解析不到这些 id，只能把 digest 当文本读。这是 Handoff 的结构性限制，Stage 1 的 `handoff_relevance=0` 就来自这里。详见 `notes/module_03_context_memory.md`。

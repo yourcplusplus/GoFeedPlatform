@@ -271,6 +271,19 @@ class SessionMemory:
 - `on_event` 回调可以给 viewer 做 SSE；
 - `resume_digest()` 有定义（只保留 decision / handoff / report / error 摘要），但**当前没有调用方**；也没有 runtime checkpoint。Stage 1 的续跑是 run 目录级 resume，不是 `resume_digest()`。
 
+#### “一次事故”是什么粒度
+
+这里的“一次事故”不是整个实验，也不是一个 case 的所有重复，而是：
+
+```text
+一次 CoordinatorRun
+= 一个 SpecialistTask 的一次执行
+= 一个 case × 一个 profile × 一次重复
+= 一个 run 目录（report.json / grade.json / trace.jsonl）
+```
+
+例如 Stage 1 的 `H6 × full_multi × rep2` 是一次事故；`H6` 的另外两次重复、以及 `H6 × enhanced_single`，都是**独立的事故 / 独立的 SessionMemory**。`incident_id` 是 case ID（如 `trainticket/service/20`），可能在同一 case 的多次 run 中重复；真正区分 run 的是 `run_id` / run 目录。72 runs 是 72 次这样的事故，不是一个 SessionMemory。
+
 #### SessionMemory 到底谁读、谁不读
 
 这是最容易误解的地方：**“传给每个 AgentLoop”不等于“进入模型上下文”**。
